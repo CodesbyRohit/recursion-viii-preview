@@ -22,5 +22,10 @@
       "destination": "/recursion-2027",
       "permanent": false
     }
-  ]
+  ],
+  "git": {
+    "deploymentEnabled": {
+      "review/recursion-v82-treasury": false
+    }
+  }
 }
