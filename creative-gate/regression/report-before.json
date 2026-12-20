@@ -1,0 +1,53 @@
+{
+  "mode": "before",
+  "console_errors": [],
+  "page_errors": [],
+  "failed_requests": [],
+  "robots_meta": "noindex, nofollow",
+  "overflow": {
+    "320x640": 0,
+    "360x740": 0,
+    "390x844": 0,
+    "430x932": 0,
+    "768x1024": 0,
+    "1024x768": 0,
+    "1440x900": 0,
+    "1920x1080": 0
+  },
+  "audio_tests": {
+    "pre_consent_audio_requests": [],
+    "toggle_before": "Enable cinematic soundtrack",
+    "toggle_after_enable": "Mute cinematic soundtrack",
+    "toggle_after_mute": "Enable cinematic soundtrack",
+    "audio_element_count": 0,
+    "audio_loaded_src": "",
+    "localstorage_keys": [
+      "rv8:soundtrack-pref"
+    ],
+    "reload_no_autoplay_requests": [],
+    "range_uprising-theme.ogg": {
+      "status": 206,
+      "content_type": "audio/ogg",
+      "content_range": "bytes 0-1023/1967494"
+    },
+    "range_uprising-theme.mp3": {
+      "status": 206,
+      "content_type": "audio/mpeg",
+      "content_range": "bytes 0-1023/2821458"
+    }
+  },
+  "screenshots": [
+    "desk-01-hero.png",
+    "desk-02-courtyard.png",
+    "desk-03-great-hall.png",
+    "desk-04-decree.png",
+    "desk-05-march.png",
+    "desk-06-treasury.png",
+    "desk-07-alliance.png",
+    "desk-08-summons.png",
+    "mob-01-hero.png",
+    "mob-03-great-hall.png",
+    "mob-06-treasury.png"
+  ],
+  "pixel_diff": {}
+}
