@@ -1,0 +1,87 @@
+{
+  "live_url": "https://recursion-viii-preview.vercel.app/recursion-2027",
+  "root_redirect": {
+    "status": 307,
+    "location": "/recursion-2027"
+  },
+  "deleted_5k_asset_checks": {
+    "/recursion-2027/dragon/dragon-head-desktop.webp": 404,
+    "/recursion-2027/dragon/dragon-head-mobile.webp": 404,
+    "/recursion-2027/dragon/dragon-flight.webp": 404,
+    "/recursion-2027/kingdoms/blockchain-desktop.webp": 404
+  },
+  "audio_range_checks": {
+    "/recursion-2027/audio/uprising-theme.ogg": {
+      "status": 206,
+      "content_type": "audio/ogg",
+      "content_range": "bytes 0-1023/1967494"
+    },
+    "/recursion-2027/audio/uprising-theme.mp3": {
+      "status": 206,
+      "content_type": "audio/mpeg",
+      "content_range": "bytes 0-1023/2821458"
+    }
+  },
+  "console_errors": [],
+  "page_errors": [],
+  "failed_requests": [],
+  "overflow": {
+    "320x640": 0,
+    "360x740": 0,
+    "390x844": 0,
+    "430x932": 0,
+    "768x1024": 0,
+    "1024x768": 0,
+    "1440x900": 0,
+    "1920x1080": 0
+  },
+  "pixel_diff": {
+    "desk-01-hero.png": {
+      "changed_pixels": 0,
+      "changed_pct": 0.0,
+      "max_channel_delta": 0
+    },
+    "mob-01-hero.png": {
+      "changed_pixels": 0,
+      "changed_pct": 0.0,
+      "max_channel_delta": 0
+    }
+  },
+  "checks": {
+    "robots_meta": "noindex, nofollow, noarchive",
+    "absent_dragon-head": true,
+    "absent_dragon-flight": true,
+    "absent_skip intro": true,
+    "absent_skipintro": true,
+    "absent_kingdomportal": true,
+    "absent_forged-throne": true,
+    "enter_realm_visible": true,
+    "chapter_count": 8,
+    "houses_decoded": [
+      {
+        "src": "house-webdev.webp",
+        "ok": true,
+        "w": 153,
+        "h": 403
+      },
+      {
+        "src": "house-blockchain.webp",
+        "ok": true,
+        "w": 153,
+        "h": 403
+      },
+      {
+        "src": "house-aiml.webp",
+        "ok": true,
+        "w": 153,
+        "h": 403
+      }
+    ]
+  },
+  "audio": {
+    "pre_consent_audio_requests": [],
+    "toggle_before": "Enable cinematic soundtrack",
+    "toggle_after_enable": "Enable cinematic soundtrack",
+    "toggle_after_mute": "Mute cinematic soundtrack"
+  }
+}
