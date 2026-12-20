@@ -1,0 +1,417 @@
+diff --git a/src/app/recursion-2027/layout.tsx b/src/app/recursion-2027/layout.tsx
+index accc922..59ab73f 100644
+--- a/src/app/recursion-2027/layout.tsx
++++ b/src/app/recursion-2027/layout.tsx
+@@ -3,7 +3,7 @@ import { Cinzel } from "next/font/google";
+ import type { ReactNode } from "react";
+ import ChapterNavigation from "@/components/sections/recursion-2027/ChapterNavigation";
+ import { SoundtrackProvider } from "@/components/sections/recursion-2027/Soundtrack";
+-import { chapters, dateRange, event, registrationView, terminology } from "@/data/recursion-2027";
++import { chapters, dateRange, event, registrationView, terminology, webLink } from "@/data/recursion-2027";
+ import styles from "@/components/sections/recursion-2027/experience.module.css";
+ 
+ // The shared layout also serves earlier editions. Scope this variable to VIII.
+@@ -11,17 +11,31 @@ const cinzel = Cinzel({ subsets: ["latin"], variable: "--font-cinzel", preload:
+ 
+ const title = `${event.name} — ${event.subtitle}`;
+ const description = `${event.organizer} presents ${title}, ${terminology.hackathon} (hackathon) at ${terminology.hackathonVenue} (${event.venue}) on ${dateRange}. Explore ${terminology.domains}, ${terminology.prizePool} (prize pool) and ${terminology.registration} (registration) details.`;
++const canonical = webLink(event.officialUrl);
++const socialImage = webLink(event.socialImageUrl);
+ 
+ export const metadata: Metadata = {
+   title,
+   description,
+-  openGraph: { title, description, type: "website" },
+-  twitter: { card: "summary", title, description },
+-  robots: { index: false, follow: false },
++  ...(canonical ? { alternates: { canonical } } : {}),
++  openGraph: {
++    title,
++    description,
++    type: "website",
++    ...(canonical ? { url: canonical } : {}),
++    ...(socialImage ? { images: [{ url: socialImage, alt: title }] } : {}),
++  },
++  twitter: {
++    card: socialImage ? "summary_large_image" : "summary",
++    title,
++    description,
++    ...(socialImage ? { images: [socialImage] } : {}),
++  },
++  robots: { index: false, follow: false, noarchive: true },
+ };
+ 
+ export default function ExperienceLayout({ children }: { children: ReactNode }) {
+-  const { label, status, href } = registrationView(event.registration);
++  const { label, status, href, external } = registrationView(event.registration);
+   return (
+     <SoundtrackProvider>
+       <div className={`${styles.experience} ${cinzel.variable}`}>
+@@ -29,7 +43,7 @@ export default function ExperienceLayout({ children }: { children: ReactNode })
+         <ChapterNavigation
+           chapters={chapters}
+           homeHref="/"
+-          registration={{ label, status, href }}
++          registration={{ label, status, href, external }}
+         />
+         {children}
+       </div>
+diff --git a/src/components/sections/recursion-2027/ChapterNavigation.tsx b/src/components/sections/recursion-2027/ChapterNavigation.tsx
+index 79cbc03..a2a5e17 100644
+--- a/src/components/sections/recursion-2027/ChapterNavigation.tsx
++++ b/src/components/sections/recursion-2027/ChapterNavigation.tsx
+@@ -10,7 +10,7 @@ import styles from "./experience.module.css";
+ type NavigationProps = {
+   chapters: readonly Chapter[];
+   homeHref: string;
+-  registration: Pick<ReturnType<typeof registrationView>, "status" | "label" | "href">;
++  registration: Pick<ReturnType<typeof registrationView>, "status" | "label" | "href" | "external">;
+ };
+ 
+ function clamp(value: number) {
+@@ -312,7 +312,8 @@ export default function ChapterNavigation({ chapters, homeHref, registration }:
+           </details>
+           <SoundtrackToggle />
+           <a className={styles.registerLink} href={registration.href}
+-            aria-label={`${registration.label}, registration ${registration.status}${registration.status === "open" ? ", external portal" : ""}`}>
++            aria-label={`${registration.label}, registration ${registration.status}${registration.external ? ", external portal" : ""}`}
++            {...(registration.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}>
+             {registration.label} <RegistrationIcon size={16} aria-hidden="true" />
+           </a>
+         </div>
+diff --git a/src/components/sections/recursion-2027/EventSections.tsx b/src/components/sections/recursion-2027/EventSections.tsx
+index b2f5506..661f57c 100644
+--- a/src/components/sections/recursion-2027/EventSections.tsx
++++ b/src/components/sections/recursion-2027/EventSections.tsx
+@@ -1,5 +1,5 @@
+ import { ArrowUp, ArrowUpRight, CalendarPlus, ChevronDown } from "lucide-react";
+-import { dateRange, contactLink, event, registrationView, terminology, webLink, type EventInfo, type Sponsor, type RegistrationState } from "@/data/recursion-2027";
++import { calendarHref, dateRange, contactLink, event, registrationView, terminology, webLink, type EventInfo, type Sponsor, type RegistrationState } from "@/data/recursion-2027";
+ import layout from "./experience.module.css";
+ import styles from "./chapters.module.css";
+ import { CouncilCrest, Flourish, SealStar } from "./Ornaments";
+@@ -132,23 +132,6 @@ export function FAQ({ dates, venue }: EventDetails) {
+   );
+ }
+ 
+-// An all-day calendar hold for the published dates only. DTEND is exclusive.
+-function calendarHref() {
+-  const [start, last] = event.dates;
+-  const end = new Date(last);
+-  end.setUTCDate(end.getUTCDate() + 1);
+-  const stamp = new Date().toISOString().slice(0, 19).replace(/[-:]/g, "");
+-  const ics = [
+-    "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//RGIT CodeCell//Recursion VIII//EN",
+-    "BEGIN:VEVENT", `UID:recursion-viii-${start}@rgit-codecell`, `DTSTAMP:${stamp}Z`,
+-    `DTSTART;VALUE=DATE:${start.replaceAll("-", "")}`,
+-    `DTEND;VALUE=DATE:${end.toISOString().slice(0, 10).replaceAll("-", "")}`,
+-    `SUMMARY:${event.name} - ${event.subtitle}`, `LOCATION:${event.venue.replaceAll(",", "\\,")}`,
+-    "END:VEVENT", "END:VCALENDAR", "",
+-  ].join("\r\n");
+-  return `data:text/calendar;charset=utf-8,${encodeURIComponent(ics)}`;
+-}
+-
+ export function Registration({ registration }: { registration: RegistrationState }) {
+   const view = registrationView(registration);
+   const contact = contactLink(event.participantContact);
+@@ -158,14 +141,14 @@ export function Registration({ registration }: { registration: RegistrationState
+       <h3>{terminology.registration}</h3>
+       <p>Hackathon Registration<br />{dateRange} · {terminology.hackathonVenue}, Mumbai</p>
+       <p><strong>{view.heading}.</strong> {view.message}</p>
+-      {view.status === "open" ? (
+-        <a className={layout.action} href={view.href}>
++      {view.external ? (
++        <a className={layout.action} href={view.href} target="_blank" rel="noopener noreferrer">
+           {view.label} <ArrowUpRight aria-hidden="true" size={16} />
+         </a>
+       ) : view.status === "closed" ? (
+         <a className={layout.action} href="#march">View schedule <ArrowUp aria-hidden="true" size={16} /></a>
+       ) : (
+-        <a className={layout.action} download="recursion-viii.ics" href={calendarHref()}>
++        <a className={layout.action} download="recursion-viii.ics" href={calendarHref(event)}>
+           Save the dates <CalendarPlus aria-hidden="true" size={17} />
+         </a>
+       )}
+@@ -189,7 +172,7 @@ export function EventFooter({ organizer, venue, council, channels }: Pick<EventI
+       <div className={styles.channels}>
+         {channels.map(({ label, url }) => {
+           const href = webLink(url);
+-          return href && label.trim() ? <a key={href} href={href}>{label}</a> : null;
++          return href && label.trim() ? <a key={href} href={href} target="_blank" rel="noopener noreferrer">{label}</a> : null;
+         })}
+         <SoundtrackCredits />
+       </div>
+diff --git a/src/components/sections/recursion-2027/Prize.tsx b/src/components/sections/recursion-2027/Prize.tsx
+index 40962eb..2366d36 100644
+--- a/src/components/sections/recursion-2027/Prize.tsx
++++ b/src/components/sections/recursion-2027/Prize.tsx
+@@ -17,12 +17,17 @@ export function ThroneHall() {
+ }
+ 
+ export default function Prize({ prize }: { prize: PrizePool }) {
++  const confirmed = prize.status === "confirmed";
+   return (
+     <div className={styles.treasury}>
+       <p className={styles.amount}><span>₹</span>{prize.amountINR.toLocaleString("en-IN")}</p>
+       {prize.status === "artwork" && (
+         <p>Prize Pool · Provisional · Awaiting organizer confirmation.</p>
+       )}
++      {confirmed && prize.cashAmountINR !== undefined && (
++        <p>Total Prize Pool · ₹{prize.cashAmountINR.toLocaleString("en-IN")} cash{prize.inKindNotes ? ` · ${prize.inKindNotes}` : ""}</p>
++      )}
++      {confirmed && prize.conditions && <p>{prize.conditions}</p>}
+     </div>
+   );
+ }
+diff --git a/src/data/recursion-2027.ts b/src/data/recursion-2027.ts
+index 1819386..5adbbe6 100644
+--- a/src/data/recursion-2027.ts
++++ b/src/data/recursion-2027.ts
+@@ -44,8 +44,11 @@ export const chapters = [
+ export type Chapter = (typeof chapters)[number];
+ 
+ export type RegistrationState =
+-  | { status: "pending" | "closed" }
+-  | { status: "open"; url: `https://${string}` };
++  | { status: "pending"; announcementUrl?: `https://${string}` }
++  | { status: "upcoming"; opensAt?: string; announcementUrl?: `https://${string}` }
++  | { status: "open"; url: `https://${string}`; closesAt?: string }
++  | { status: "waitlist"; url: `https://${string}` }
++  | { status: "closed"; message?: string };
+ 
+ // Destinations are supplied only after organizer review. Also reject malformed
+ // URLs, embedded credentials and non-HTTPS redirects at the rendering boundary.
+@@ -64,22 +67,88 @@ export function contactLink(value?: string) {
+   return webLink(value);
+ }
+ 
+-// Resolve once per render so the panel and navigation always agree, including
+-// for an incomplete open state supplied from outside TypeScript.
++const istDateTime = new Intl.DateTimeFormat("en-IN", {
++  day: "numeric",
++  month: "short",
++  year: "numeric",
++  hour: "numeric",
++  minute: "2-digit",
++  hour12: true,
++  timeZone: "Asia/Kolkata",
++});
++
++export function formatIST(iso?: string) {
++  if (!iso || !Number.isFinite(Date.parse(iso))) return;
++  return `${istDateTime.format(new Date(iso))} IST`;
++}
++
++// Resolve once per render so the panel and navigation always agree across all 5 states.
++// Pending copy preserves the locked Phase 5I.3 phrasing verbatim.
+ export function registrationView(registration: RegistrationState) {
+-  const href = registration.status === "open" && webLink(registration.url);
+-  if (href) return {
+-    status: "open", label: terminology.registerNow, href,
+-    heading: "Registration open", message: "Complete your entry on the official registration portal.",
+-  } as const;
+-  if (registration.status === "closed") return {
+-    status: "closed", label: "Event info", href: "#claim",
+-    heading: "Registration closed", message: "Check the event schedule for updates.",
+-  } as const;
++  if (registration.status === "open") {
++    const href = webLink(registration.url);
++    if (href) {
++      const closes = formatIST(registration.closesAt);
++      return {
++        status: "open" as const,
++        label: terminology.registerNow,
++        href,
++        external: true,
++        heading: "Registration open",
++        message: closes
++          ? `Complete your entry on the official registration portal before ${closes}.`
++          : "Complete your entry on the official registration portal.",
++      };
++    }
++  }
++  if (registration.status === "waitlist") {
++    const href = webLink(registration.url);
++    if (href) {
++      return {
++        status: "waitlist" as const,
++        label: "Join Waitlist",
++        href,
++        external: true,
++        heading: "Waitlist open",
++        message: "General entries are full. Join the official waitlist for openings.",
++      };
++    }
++  }
++  if (registration.status === "upcoming") {
++    const opens = formatIST(registration.opensAt);
++    const announcement = webLink(registration.announcementUrl);
++    return {
++      status: "upcoming" as const,
++      label: "Updates",
++      href: "#registration",
++      external: false,
++      announcement,
++      heading: "Registration opening soon",
++      message: opens
++        ? `Entries open on ${opens}. The link will appear here when entries open.`
++        : "The link will appear here when entries open.",
++    };
++  }
++  if (registration.status === "closed") {
++    return {
++      status: "closed" as const,
++      label: "Event info",
++      href: "#claim",
++      external: false,
++      heading: "Registration closed",
++      message: registration.message?.trim() || "Check the event schedule for updates.",
++    };
++  }
++  const announcement = registration.status === "pending" ? webLink(registration.announcementUrl) : undefined;
+   return {
+-    status: "pending", label: "Updates", href: "#registration",
+-    heading: "Registration pending", message: "The link will appear here when entries open.",
+-  } as const;
++    status: "pending" as const,
++    label: "Updates",
++    href: "#registration",
++    external: false,
++    announcement,
++    heading: "Registration pending",
++    message: "The link will appear here when entries open.",
++  };
+ }
+ 
+ export type Sponsor = {
+@@ -92,6 +161,10 @@ export type Sponsor = {
+ export type PrizePool = {
+   amountINR: number;
+   status: "artwork" | "confirmed";
++  cashAmountINR?: number;
++  inKindNotes?: string;
++  breakdown?: readonly { label: string; value: string }[];
++  conditions?: string;
+ };
+ 
+ export type EventInfo = {
+@@ -100,6 +173,8 @@ export type EventInfo = {
+   organizer: string;
+   presenterLine?: string;
+   venue: string;
++  officialUrl?: `https://${string}`;
++  socialImageUrl?: `https://${string}`;
+   reportingLocation?: string;
+   timings?: string;
+   participantContact?: string;
+@@ -153,6 +228,110 @@ export function validDates([start, last]: EventInfo["dates"]) {
+   );
+ }
+ 
++// RFC 5545 escaping helper for text properties.
++export function escapeICS(value: string) {
++  return value
++    .replace(/\\/g, "\\\\")
++    .replace(/;/g, "\\;")
++    .replace(/,/g, "\\,")
++    .replace(/\r?\n/g, "\\n");
++}
++
++// All-day RFC 5545 calendar hold for the published dates only (DTEND is exclusive).
++export function buildICS(cfg: EventInfo = event) {
++  const [start, last] = cfg.dates;
++  const end = new Date(`${last}T00:00:00Z`);
++  end.setUTCDate(end.getUTCDate() + 1);
++  const stamp = new Date().toISOString().slice(0, 19).replace(/[-:]/g, "") + "Z";
++  const descParts = [
++    `${cfg.name} — ${cfg.subtitle}, a two-day hackathon by ${cfg.organizer}.`,
++    `Venue: ${terminology.hackathonVenue} (${cfg.venue}).`,
++    "Note: This calendar entry saves the event dates only. It does not register your team.",
++  ];
++  const official = webLink(cfg.officialUrl);
++  if (official) descParts.push(`Official page: ${official}`);
++  const contact = contactLink(cfg.participantContact);
++  if (contact) descParts.push(`Contact: ${contact}`);
++
++  return [
++    "BEGIN:VCALENDAR",
++    "VERSION:2.0",
++    "PRODID:-//RGIT CodeCell//Recursion VIII//EN",
++    "CALSCALE:GREGORIAN",
++    "METHOD:PUBLISH",
++    "BEGIN:VEVENT",
++    `UID:recursion-viii-${start}@rgit-codecell`,
++    `DTSTAMP:${stamp}`,
++    `DTSTART;VALUE=DATE:${start.replaceAll("-", "")}`,
++    `DTEND;VALUE=DATE:${end.toISOString().slice(0, 10).replaceAll("-", "")}`,
++    `SUMMARY:${escapeICS(`${cfg.name} - ${cfg.subtitle}`)}`,
++    `DESCRIPTION:${escapeICS(descParts.join("\n"))}`,
++    `LOCATION:${escapeICS(cfg.venue)}`,
++    ...(official ? [`URL:${official}`] : []),
++    "STATUS:CONFIRMED",
++    "TRANSP:OPAQUE",
++    "END:VEVENT",
++    "END:VCALENDAR",
++    "",
++  ].join("\r\n");
++}
++
++export function calendarHref(cfg: EventInfo = event) {
++  return `data:text/calendar;charset=utf-8,${encodeURIComponent(buildICS(cfg))}`;
++}
++
++export type ValidationReport = {
++  mode: "preview" | "launch";
++  errors: string[];
++  warnings: string[];
++  ready: boolean;
++};
++
++export function validateEventConfig(cfg: EventInfo = event, mode: "preview" | "launch" = "preview"): ValidationReport {
++  const errors: string[] = [];
++  const warnings: string[] = [];
++  if (!validDates(cfg.dates)) errors.push("Invalid or reversed event dates.");
++  if (!Number.isFinite(cfg.prize.amountINR) || cfg.prize.amountINR < 0) errors.push("Invalid prize pool amount.");
++  if (cfg.prize.cashAmountINR !== undefined && (!Number.isFinite(cfg.prize.cashAmountINR) || cfg.prize.cashAmountINR < 0 || cfg.prize.cashAmountINR > cfg.prize.amountINR)) {
++    errors.push("Invalid guaranteed cash prize amount.");
++  }
++  if (cfg.prize.status === "artwork" && cfg.prize.breakdown && cfg.prize.breakdown.length > 0) {
++    errors.push("Conflicting prize state: breakdown supplied while prize status is still provisional (artwork).");
++  }
++  const reg = cfg.registration;
++  if (reg.status === "open" && !webLink(reg.url)) errors.push("Open registration requires a valid https:// URL.");
++  if (reg.status === "waitlist" && !webLink(reg.url)) errors.push("Waitlist state requires a valid https:// URL.");
++  if (reg.status === "upcoming" && reg.opensAt && !Number.isFinite(Date.parse(reg.opensAt))) {
++    errors.push("Upcoming registration opensAt is not a valid ISO timestamp.");
++  }
++  if (reg.status === "open" && reg.closesAt && !Number.isFinite(Date.parse(reg.closesAt))) {
++    errors.push("Open registration closesAt is not a valid ISO timestamp.");
++  }
++  if (cfg.officialUrl && !webLink(cfg.officialUrl)) errors.push("officialUrl must be a valid https:// URL.");
++  if (cfg.socialImageUrl && !webLink(cfg.socialImageUrl)) errors.push("socialImageUrl must be a valid https:// URL.");
++  for (const s of cfg.sponsors) {
++    if (!s.name.trim()) errors.push("Sponsor entry has empty name.");
++    if (s.url && !webLink(s.url)) errors.push(`Sponsor "${s.name}" has invalid URL.`);
++    if (s.logo && !/^\/(?!\/)(?!.*\.\.)[\w./-]+$/u.test(s.logo)) errors.push(`Sponsor "${s.name}" has invalid local logo path.`);
++  }
++  for (const c of cfg.channels) {
++    if (!webLink(c.url)) errors.push(`Channel "${c.label}" has invalid URL.`);
++  }
++  for (const m of cfg.milestones) {
++    if (!Number.isFinite(Date.parse(m.dateTime))) errors.push(`Milestone "${m.title}" has invalid dateTime.`);
++  }
++  if (mode === "launch") {
++    if (reg.status === "pending") warnings.push("Registration is still pending (no live portal URL).");
++    if (cfg.prize.status !== "confirmed") warnings.push("Prize pool is still provisional (artwork).");
++    if (!cfg.milestones.length) warnings.push("Detailed event schedule (milestones) is empty.");
++    if (!cfg.rules.length) warnings.push("Event rules are unpublished.");
++    if (!cfg.sponsors.length) warnings.push("No confirmed sponsors.");
++    if (!cfg.participantContact) warnings.push("Participant contact email/URL missing.");
++    if (!cfg.officialUrl) warnings.push("Official canonical production URL missing.");
++  }
++  return { mode, errors, warnings, ready: errors.length === 0 && (mode === "preview" || warnings.length === 0) };
++}
++
+ if (!validDates(event.dates)) throw new Error("Invalid Recursion event dates");
+ 
+ const calendar = new Intl.DateTimeFormat("en-GB", {
