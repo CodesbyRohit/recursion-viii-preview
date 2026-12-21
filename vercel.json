@@ -25,7 +25,8 @@
   ],
   "git": {
     "deploymentEnabled": {
-      "review/recursion-v82-treasury": false
+      "review/recursion-v82-treasury": false,
+      "review/recursion-got-soundtrack": false
     }
   }
 }
